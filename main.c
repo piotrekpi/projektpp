@@ -31,6 +31,13 @@ static void wczytaj_tekst(const char *komunikat, char *bufor, size_t rozmiar) {
     }
 }
 
+static Wezel *znajdz_probe(Wezel *glowa, int numer) {
+    for (Wezel *w = glowa; w; w = w->nastepny) {
+        if (w->dane.numer_proby == numer) return w;
+    }
+    return NULL;
+}
+
 void dodaj_probe(Wezel **glowa) {
     Wezel *nowy = calloc(1, sizeof(Wezel));
     if (!nowy) return;
@@ -50,16 +57,24 @@ void dodaj_probe(Wezel **glowa) {
     }
 }
 
+void wyswietl_probe(const Proba *p) {
+    printf("%d | %s | %s | %d/%d\n",
+           p->numer_proby, p->nazwa_lazika, p->nazwa_odcinka_testowego,
+           p->liczba_zapisanych_pomiarow, p->pojemnosc_tablicy);
+    if (p->liczba_zapisanych_pomiarow > 0 && p->pomiary) {
+        for (int i = 0; i < p->liczba_zapisanych_pomiarow; i++) {
+            printf("%d%%%s", p->pomiary[i], (i + 1 < p->liczba_zapisanych_pomiarow) ? ", " : "\n");
+        }
+    }
+}
+
 void wyswietl_dziennik(const Wezel *glowa) {
     if (!glowa) {
         printf("Brak prob.\n");
         return;
     }
     for (const Wezel *w = glowa; w; w = w->nastepny) {
-        const Proba *p = &w->dane;
-        printf("%d | %s | %s | %d/%d\n",
-               p->numer_proby, p->nazwa_lazika, p->nazwa_odcinka_testowego,
-               p->liczba_zapisanych_pomiarow, p->pojemnosc_tablicy);
+        wyswietl_probe(&w->dane);
     }
 }
 
@@ -72,20 +87,7 @@ void zwolnij_dziennik(Wezel *glowa) {
     }
 }
 
-void wyswietl_probe(const Proba *p) {
-        printf("%d | %s | %s | %d/%d\n",
-               p->numer_proby, p->nazwa_lazika, p->nazwa_odcinka_testowego,
-               p->liczba_zapisanych_pomiarow, p->pojemnosc_tablicy);
-    if (p->liczba_zapisanych_pomiarow == 0 || !p->pomiary) {
-    } else {
-        for (int i = 0; i < p->liczba_zapisanych_pomiarow; i++) {
-                        printf("%d%%%s", p->pomiary[i], (i + 1 < p->liczba_zapisanych_pomiarow) ? ", " : "\n");
-
-        }
-    }
-}
-
-void szukaj_proby(const Wezel *glowa) {
+void szukaj_proby(Wezel *glowa) {
     int numer;
     printf("Podaj numer proby: ");
     if (scanf("%d", &numer) != 1) {
@@ -95,15 +97,70 @@ void szukaj_proby(const Wezel *glowa) {
     }
     wyczysc_bufor();
 
-    for (const Wezel *w = glowa; w; w = w->nastepny) {
-        if (w->dane.numer_proby == numer) {
-            wyswietl_probe(&w->dane);
-            return;
-        } else 
-        printf("Nie znaleziono takiego numeru proby!");
-    }
+    Wezel *w = znajdz_probe(glowa, numer);
+    if (w) wyswietl_probe(&w->dane);
+    else printf("Nie znaleziono takiego numeru proby!\n");
 }
 
+void zmien_nazwe(Wezel *glowa) {
+    int numer, pole;
+    printf("Podaj numer proby: ");
+    if (scanf("%d", &numer) != 1) {
+        wyczysc_bufor();
+        return;
+    }
+    wyczysc_bufor();
+
+    Wezel *w = znajdz_probe(glowa, numer);
+    if (!w) {
+        printf("Nie znaleziono proby!\n");
+        return;
+    }
+
+    printf("1.lazika\n");
+    printf("2.odcinka\n");
+    if (scanf("%d", &pole) != 1) {
+        wyczysc_bufor();
+        return;
+    }
+    wyczysc_bufor();
+
+    if (pole == 1) wczytaj_tekst("Nowa nazwa lazika: ", w->dane.nazwa_lazika, sizeof(w->dane.nazwa_lazika));
+    else if (pole == 2) wczytaj_tekst("Nowa nazwa odcinka: ", w->dane.nazwa_odcinka_testowego, sizeof(w->dane.nazwa_odcinka_testowego));
+}
+
+void dopisz_pomiar(Wezel *glowa) {
+    int numer, wartosc;
+    printf("Podaj numer proby: ");
+    if (scanf("%d", &numer) != 1) {
+        wyczysc_bufor();
+        return;
+    }
+    wyczysc_bufor();
+
+    Wezel *w = znajdz_probe(glowa, numer);
+    if (!w) {
+        printf("Nie znaleziono proby!\n");
+        return;
+    }
+
+    printf("Wartosc pomiaru: ");
+    if (scanf("%d", &wartosc) != 1) {
+        wyczysc_bufor();
+        return;
+    }
+    wyczysc_bufor();
+
+    Proba *p = &w->dane;
+    if (p->liczba_zapisanych_pomiarow == p->pojemnosc_tablicy) {
+        int nowa_poj = (p->pojemnosc_tablicy == 0) ? 4 : p->pojemnosc_tablicy * 2;
+        int *nowa = realloc(p->pomiary, (size_t)nowa_poj * sizeof(int));
+        if (!nowa) return;
+        p->pomiary = nowa;
+        p->pojemnosc_tablicy = nowa_poj;
+    }
+    p->pomiary[p->liczba_zapisanych_pomiarow++] = wartosc;
+}
 
 int main(void) {
     Wezel *dziennik = NULL;
@@ -114,6 +171,8 @@ int main(void) {
         printf("1.Dodaj probe\n");
         printf("2.Wyswietl dziennik\n");
         printf("3.Szukaj proby\n");
+        printf("4.Zmien nazwe\n");
+        printf("5.Dopisz pomiar\n");
         printf("0.Wyjdz\n");
         printf("Wybor:");
         if (scanf("%d", &wybor) != 1) {
@@ -125,6 +184,8 @@ int main(void) {
         if (wybor == 1) dodaj_probe(&dziennik);
         else if (wybor == 2) wyswietl_dziennik(dziennik);
         else if (wybor == 3) szukaj_proby(dziennik);
+        else if (wybor == 4) zmien_nazwe(dziennik);
+        else if (wybor == 5) dopisz_pomiar(dziennik);
     }
 
     zwolnij_dziennik(dziennik);
