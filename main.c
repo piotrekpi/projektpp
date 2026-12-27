@@ -72,6 +72,39 @@ void zwolnij_dziennik(Wezel *glowa) {
     }
 }
 
+void wyswietl_probe(const Proba *p) {
+        printf("%d | %s | %s | %d/%d\n",
+               p->numer_proby, p->nazwa_lazika, p->nazwa_odcinka_testowego,
+               p->liczba_zapisanych_pomiarow, p->pojemnosc_tablicy);
+    if (p->liczba_zapisanych_pomiarow == 0 || !p->pomiary) {
+    } else {
+        for (int i = 0; i < p->liczba_zapisanych_pomiarow; i++) {
+                        printf("%d%%%s", p->pomiary[i], (i + 1 < p->liczba_zapisanych_pomiarow) ? ", " : "\n");
+
+        }
+    }
+}
+
+void szukaj_proby(const Wezel *glowa) {
+    int numer;
+    printf("Podaj numer proby: ");
+    if (scanf("%d", &numer) != 1) {
+        printf("Podaj numer.\n");
+        wyczysc_bufor();
+        return;
+    }
+    wyczysc_bufor();
+
+    for (const Wezel *w = glowa; w; w = w->nastepny) {
+        if (w->dane.numer_proby == numer) {
+            wyswietl_probe(&w->dane);
+            return;
+        } else 
+        printf("Nie znaleziono takiego numeru proby!");
+    }
+}
+
+
 int main(void) {
     Wezel *dziennik = NULL;
     int wybor = -1;
@@ -80,6 +113,7 @@ int main(void) {
         printf("\n--MENU--\n");
         printf("1.Dodaj probe\n");
         printf("2.Wyswietl dziennik\n");
+        printf("3.Szukaj proby\n");
         printf("0.Wyjdz\n");
         printf("Wybor:");
         if (scanf("%d", &wybor) != 1) {
@@ -90,6 +124,7 @@ int main(void) {
 
         if (wybor == 1) dodaj_probe(&dziennik);
         else if (wybor == 2) wyswietl_dziennik(dziennik);
+        else if (wybor == 3) szukaj_proby(dziennik);
     }
 
     zwolnij_dziennik(dziennik);
