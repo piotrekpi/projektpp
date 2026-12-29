@@ -162,6 +162,31 @@ void dopisz_pomiar(Wezel *glowa) {
     p->pomiary[p->liczba_zapisanych_pomiarow++] = wartosc;
 }
 
+void usun_probe(Wezel **glowa) {
+    int numer;
+    printf("Podaj numer proby do usuniecia: ");
+    if (scanf("%d", &numer) != 1) {
+        wyczysc_bufor();
+        return;
+    }
+    wyczysc_bufor();
+
+    Wezel *poprzedni = NULL;
+    Wezel *obecny = *glowa;
+    while (obecny) {
+        if (obecny->dane.numer_proby == numer) {
+            if (poprzedni) poprzedni->nastepny = obecny->nastepny;
+            else *glowa = obecny->nastepny;
+            free(obecny->dane.pomiary);
+            free(obecny);
+            printf("Pomyslnie usunieto probe.");
+            return;
+        }
+        poprzedni = obecny;
+    }
+    printf("Nie znaleziono proby!\n");
+}
+
 int main(void) {
     Wezel *dziennik = NULL;
     int wybor = -1;
@@ -173,6 +198,7 @@ int main(void) {
         printf("3.Szukaj proby\n");
         printf("4.Zmien nazwe\n");
         printf("5.Dopisz pomiar\n");
+        printf("6.Usun probe\n");
         printf("0.Wyjdz\n");
         printf("Wybor:");
         if (scanf("%d", &wybor) != 1) {
@@ -186,6 +212,7 @@ int main(void) {
         else if (wybor == 3) szukaj_proby(dziennik);
         else if (wybor == 4) zmien_nazwe(dziennik);
         else if (wybor == 5) dopisz_pomiar(dziennik);
+        else if (wybor == 6) usun_probe(&dziennik);
     }
 
     zwolnij_dziennik(dziennik);
